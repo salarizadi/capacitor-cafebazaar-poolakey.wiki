@@ -25,6 +25,9 @@ Initialize the plugin before using it:
 ```javascript
 import { CafebazaarPoolakey } from '@salarizadi/capacitor-cafebazaar-poolakey';
 
+// OR
+// const { CafebazaarPoolakey } = window.Capacitor.Plugins;
+
 // Connect to Cafebazaar service
 await CafebazaarPoolakey.initialize({
     rsaPublicKey: 'YOUR_RSA_PUBLIC_KEY' // from Cafebazaar panel
