@@ -1,8 +1,10 @@
 # Capacitor Cafebazaar In-App Billing Plugin Documentation
 
-A Capacitor plugin for implementing Cafebazaar in-app billing using the Poolakey library.
+[![npm version](https://badge.fury.io/js/%40salarizadi%2Fcapacitor-cafebazaar-poolakey.svg)](https://www.npmjs.com/package/@salarizadi/capacitor-cafebazaar-poolakey)
+![Downloads](https://img.shields.io/npm/dt/@salarizadi/capacitor-cafebazaar-poolakey)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-[![npm version](https://badge.fury.io/js/%40salarizadi%2Fcapacitor-cafebazaar-poolakey.svg)](https://badge.fury.io/js/%40salarizadi%2Fcapacitor-cafebazaar-poolakey)
+A Capacitor plugin for implementing Cafebazaar in-app billing using the Poolakey library.
 
 ## Installation
 
@@ -22,7 +24,7 @@ No additional configuration is needed. The plugin automatically adds the necessa
 ### 1. Initialization
 Initialize the plugin before using it:
 
-```javascript
+```typescript
 import { CafebazaarPoolakey } from '@salarizadi/capacitor-cafebazaar-poolakey';
 
 // OR
@@ -37,7 +39,7 @@ await CafebazaarPoolakey.initialize({
 ### 2. Get Products List
 To get product information, you need their SKUs:
 
-```javascript
+```typescript
 const result = await CafebazaarPoolakey.getProducts({
     skus: ['premium_1', 'coins_100', 'remove_ads']
 });
@@ -50,17 +52,22 @@ console.log('Products:', result.products);
 //       title: "100 Coins Pack",
 //       price: "15,000 Tomans",
 //       description: "A pack of 100 gold coins"
-//    },
-//    ...
-// }
+//    }
+// ]
 
-console.log('State', result.state); // QUERY_SUCCEEDED
+console.log('State:', result.state); // QUERY_SUCCEEDED
 ```
 
 ### 3. Purchase Product
 To start the purchase process:
 
 ```typescript
+// Listen to purchase state changes
+CafebazaarPoolakey.addListener('purchaseStateChanged', (state) => {
+    console.log('Purchase state:', state);
+    // state.state can be: 'PURCHASE_BEGAN', 'PURCHASED', 'CANCELLED', 'FAILED'
+});
+
 try {
     const purchaseResult = await CafebazaarPoolakey.purchaseProduct({
         productId: 'coins_100',
@@ -95,7 +102,7 @@ try {
 ### 4. Check Previous Purchases
 To get user's purchase history:
 
-```javascript
+```typescript
 const purchaseInfo = await CafebazaarPoolakey.getPurchaseInfo();
 console.log('Previous purchases:', purchaseInfo.purchases);
 ```
@@ -103,14 +110,14 @@ console.log('Previous purchases:', purchaseInfo.purchases);
 ### 5. Check Connection State
 To ensure connection to Cafebazaar service:
 
-```javascript
+```typescript
 const connectionState = await CafebazaarPoolakey.getConnectionState();
 console.log('Connection state:', connectionState.state);
 ```
 
 ## Complete Implementation Example
 
-```javascript
+```typescript
 class InAppPurchaseService {
     private async initializePayment() {
         try {
@@ -132,13 +139,18 @@ class InAppPurchaseService {
                 throw new Error('Could not connect to Bazaar service');
             }
 
-            // 2. Start purchase process
+            // 2. Listen to purchase states
+            CafebazaarPoolakey.addListener('purchaseStateChanged', (state) => {
+                console.log('Purchase state changed:', state);
+            });
+
+            // 3. Start purchase process
             const purchaseResult = await CafebazaarPoolakey.purchaseProduct({
                 productId: 'coin_pack_100'
             });
 
             if (purchaseResult.state === 'PURCHASED') {
-                // 3. Verify purchase with server
+                // 4. Verify purchase with server
                 const verificationResult = await this.verifyPurchase({
                     orderId: purchaseResult.purchase.orderId,
                     purchaseToken: purchaseResult.purchase.purchaseToken,
@@ -146,10 +158,10 @@ class InAppPurchaseService {
                 });
 
                 if (verificationResult.success) {
-                    // 4. Add coins to user account
+                    // 5. Add coins to user account
                     await this.addCoinsToUser(100);
 
-                    // 5. Consume the purchase in Cafebazaar
+                    // 6. Consume the purchase in Cafebazaar
                     await CafebazaarPoolakey.consumeProduct({
                         token: purchaseResult.purchase.purchaseToken
                     });
@@ -193,17 +205,23 @@ class InAppPurchaseService {
 
 ## Important Notes
 
-1. **Product Consumption:**
+1. **Purchase States:**
+   - `PURCHASE_BEGAN`: Purchase flow has started
+   - `PURCHASED`: Purchase completed successfully
+   - `CANCELLED`: User cancelled the purchase
+   - `FAILED`: Purchase failed with error
+
+2. **Product Consumption:**
    - Only required for consumable products (like coins, gems)
    - Should be done after purchase verification and item delivery
    - Tells Cafebazaar that the item has been delivered and can be purchased again
 
-2. **Security:**
+3. **Security:**
    - Always verify purchases with your server
    - Use `rsaPublicKey` for purchase signature verification
    - Keep sensitive information on your server
 
-3. **Error Handling:**
+4. **Error Handling:**
    - Always handle potential errors
    - Check connection status before purchase operations
    - Implement retry system for important operations
@@ -266,7 +284,7 @@ getPurchaseInfo(): Promise<{
 
 ## License
 
-MIT License
+MIT License © 2025 [Salar Izadi](https://github.com/salarizadi)
 
 ## Acknowledgments
 This plugin is built using Cafebazaar's [Poolakey](https://github.com/cafebazaar/Poolakey) library.
